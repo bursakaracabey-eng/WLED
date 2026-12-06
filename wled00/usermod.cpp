@@ -17,7 +17,7 @@ void userLoop()
 
   Usermod* dht = UsermodManager::lookup(USERMOD_ID_DHT);
   if (dht != nullptr) {
-    JsonDocument doc;
+    StaticJsonDocument<256> doc;
     JsonObject root = doc.to<JsonObject>();
     dht->addToJsonInfo(root);
 
