@@ -15,7 +15,7 @@ void userLoop()
   if (millis() - lastDhtMatrixTime < 30000) return; // 30 saniyede bir günceller
   lastDhtMatrixTime = millis();
 
-  Usermod* dht = usermods.lookup(USERMOD_ID_DHT);
+  Usermod* dht = UsermodManager::lookup(USERMOD_ID_DHT);
   if (dht != nullptr) {
     JsonDocument doc;
     JsonObject root = doc.to<JsonObject>();
