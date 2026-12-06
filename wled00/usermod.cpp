@@ -17,7 +17,7 @@ void userLoop()
 
   Usermod* dht = usermods.lookup(USERMOD_ID_DHT);
   if (dht != nullptr) {
-    DynamicJsonDocument doc(256);
+    JsonDocument doc;
     JsonObject root = doc.to<JsonObject>();
     dht->addToJsonInfo(root);
 
