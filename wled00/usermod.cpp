@@ -1,29 +1,47 @@
 #include "wled.h"
-/*
- * This v1 usermod file allows you to add own functionality to WLED more easily
- * See: https://github.com/wled-dev/WLED/wiki/Add-own-functionality
- * EEPROM bytes 2750+ are reserved for your custom use case. (if you extend #define EEPSIZE in const.h)
- * If you just need 8 bytes, use 2551-2559 (you do not need to increase EEPSIZE)
- *
- * Consider the v2 usermod API if you need a more advanced feature set!
- */
+#include <DHT.h>
 
-//Use userVar0 and userVar1 (API calls &U0=,&U1=, uint16_t)
+#define DHTPIN 26
+#define DHTTYPE DHT22
 
-//gets called once at boot. Do all initialization that doesn't depend on network here
+DHT dhtSensor(DHTPIN, DHTTYPE);
+unsigned long lastDhtReadTime = 0;
+
 void userSetup()
 {
-
+  dhtSensor.begin();
 }
 
-//gets called every time WiFi is (re-)connected. Initialize own network interfaces here
 void userConnected()
 {
-
 }
 
-//loop. You can use "if (WLED_CONNECTED)" to check for successful connection
 void userLoop()
 {
+  if (lastDhtReadTime != 0 && millis() - lastDhtReadTime < 15000) return;
+  if (lastDhtReadTime == 0 && millis() < 5000) return;
+  lastDhtReadTime = millis();
 
+  float hum  = dhtSensor.readHumidity();
+  float temp = dhtSensor.readTemperature();
+
+  if (!isnan(temp) && !isnan(hum)) {
+    // 1. Sıcaklık değerini Segment 0'a gönderir (Örn: 24C)
+    char tempBuf[16];
+    snprintf(tempBuf, sizeof(tempBuf), "%.0fC", temp); // Küsuratlı isterseniz "%.1fC" yapabilirsiniz
+    Segment& seg0 = strip.getSegment(0);
+    if (seg0.name != nullptr) delete[] seg0.name;
+    seg0.name = new char[strlen(tempBuf) + 1];
+    strcpy(seg0.name, tempBuf);
+
+    // 2. Nem değerini Segment 1'e gönderir (Örn: %35)
+    if (strip.getSegmentsNum() > 1) {
+      char humBuf[16];
+      snprintf(humBuf, sizeof(humBuf), "%%%d", (int)round(hum));
+      Segment& seg1 = strip.getSegment(1);
+      if (seg1.name != nullptr) delete[] seg1.name;
+      seg1.name = new char[strlen(humBuf) + 1];
+      strcpy(seg1.name, humBuf);
+    }
+  }
 }
