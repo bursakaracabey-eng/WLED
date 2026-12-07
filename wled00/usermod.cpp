@@ -18,7 +18,6 @@ void userConnected()
 
 void userLoop()
 {
-  // İlk açılıştan 5 saniye sonra ve sonrasında her 15 saniyede bir okur
   if (lastDhtReadTime != 0 && millis() - lastDhtReadTime < 15000) return;
   if (lastDhtReadTime == 0 && millis() < 5000) return;
   lastDhtReadTime = millis();
@@ -27,12 +26,22 @@ void userLoop()
   float temp = dhtSensor.readTemperature();
 
   if (!isnan(temp) && !isnan(hum)) {
-    char textBuf[32];
-    snprintf(textBuf, sizeof(textBuf), "%.1fC  %%%d", temp, (int)round(hum));
-    
-    Segment& seg = strip.getSegment(0);
-    if (seg.name != nullptr) delete[] seg.name;
-    seg.name = new char[strlen(textBuf) + 1];
-    strcpy(seg.name, textBuf);
+    // 1. Sıcaklık değerini Segment 0'a gönderir (Örn: 24C)
+    char tempBuf[16];
+    snprintf(tempBuf, sizeof(tempBuf), "%.0fC", temp); // Küsuratlı isterseniz "%.1fC" yapabilirsiniz
+    Segment& seg0 = strip.getSegment(0);
+    if (seg0.name != nullptr) delete[] seg0.name;
+    seg0.name = new char[strlen(tempBuf) + 1];
+    strcpy(seg0.name, tempBuf);
+
+    // 2. Nem değerini Segment 1'e gönderir (Örn: %35)
+    if (strip.getSegmentsNum() > 1) {
+      char humBuf[16];
+      snprintf(humBuf, sizeof(humBuf), "%%%d", (int)round(hum));
+      Segment& seg1 = strip.getSegment(1);
+      if (seg1.name != nullptr) delete[] seg1.name;
+      seg1.name = new char[strlen(humBuf) + 1];
+      strcpy(seg1.name, humBuf);
+    }
   }
 }
