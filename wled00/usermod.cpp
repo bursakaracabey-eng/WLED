@@ -104,24 +104,24 @@ void userLoop()
     }
   }
 
-  // 3. DEVSAAT aktifse WLED'in kendi efekt çizimini durdurur (freeze) ve dev saati çizer
+  // 3. DEVSAAT aktifse segmenti WLED efekt motorundan tamamen kilitler ve dev saati çizer
   for (uint8_t i = 0; i < strip.getSegmentsNum(); i++) {
     Segment& seg = strip.getSegment(i);
     if (!seg.isActive() || seg.name == nullptr) continue;
 
     if (strcmp(seg.name, "DEVSAAT") == 0) {
-      // WLED'in kendi efekt motorunun üzerine yazmasını engellemek için segmenti dondurur
-      seg.freeze = true;
+      seg.setOption(SEG_OPTION_FREEZE, true); // Yeni WLED sürümünde efekti kesin donduran komut
 
       if (millis() - lastClockDrawTime >= 250) {
         lastClockDrawTime = millis();
 
-        uint32_t fgColor = seg.colors[0]; // 1. Renk: Dev rakamların rengi
-        uint32_t bgColor = seg.colors[1]; // 2. Renk: Arka plan rengi (Siyah yapın)
+        // Sol taraftaki Fx (1. Renk) yuvarlağından seçtiğiniz rengi alır, arka planı daima SİYAH yapar
+        uint32_t fgColor = seg.colors[0];
+        if ((fgColor & 0x00FFFFFF) == 0) fgColor = 0xFF4500; // Siyah seçiliyse otomatik parlak turuncu yapar
 
         for (int y = 0; y < 42; y++) {
           for (int x = 0; x < 42; x++) {
-            strip.setPixelColorXY(x, y, bgColor);
+            strip.setPixelColorXY(x, y, 0x000000); // Arka planı kesin siyah yapar
           }
         }
 
