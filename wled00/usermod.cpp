@@ -49,8 +49,6 @@ void drawBigDigit(int x0, int y0, int num, uint32_t color) {
 
 class DevSaatMod : public Usermod {
   public:
-    DevSaatMod() : Usermod() {}
-
     void setup() override {}
     void loop() override {}
 
@@ -63,11 +61,10 @@ class DevSaatMod : public Usermod {
           uint32_t fgColor = seg.colors[0];
           uint32_t bgColor = seg.colors[1];
 
-          if ((bgColor & 0x00FFFFFF) != 0) {
-            for (int y = 0; y < 42; y++) {
-              for (int x = 0; x < 42; x++) {
-                strip.setPixelColorXY(x, y, bgColor);
-              }
+          // Arka planı 2. renkle (siyah yapılırsa siyahla) temizler
+          for (int y = 0; y < 42; y++) {
+            for (int x = 0; x < 42; x++) {
+              strip.setPixelColorXY(x, y, bgColor);
             }
           }
 
@@ -92,11 +89,10 @@ class DevSaatMod : public Usermod {
     }
 };
 
-static DevSaatMod devSaatInstance;
-
 void userSetup()
 {
   dhtSensor.begin();
+  new DevSaatMod(); // WLED başlatıldıktan sonra listeye kaydeder
 }
 
 void userConnected()
