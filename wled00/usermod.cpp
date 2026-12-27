@@ -47,9 +47,57 @@ void drawBigDigit(int x0, int y0, int num, uint32_t color) {
   if (mask & 0b1000000) fillRect(x0 + 1, y0 + h / 2 - 1, w - 2, t);
 }
 
+class DevSaatOverlayMod : public Usermod {
+  public:
+    void setup() override {}
+    void loop() override {}
+
+    // WLED tüm efektleri çizdikten SONRA, LED'lere basılmadan HEMEN ÖNCE çalışır
+    void handleOverlayDraw() override {
+      for (uint8_t i = 0; i < strip.getSegmentsNum(); i++) {
+        Segment& seg = strip.getSegment(i);
+        if (!seg.isActive() || seg.name == nullptr) continue;
+
+        if (strcmp(seg.name, "DEVSAAT") == 0) {
+          uint32_t fgColor = seg.colors[0]; // 1. Renk (Saat rakamları)
+          uint32_t bgColor = seg.colors[1]; // 2. Renk (Arka plan - Siyah yapılırsa alttaki efekt görünür)
+
+          // Arka plan rengi tam siyah değilse arka planı boyar
+          if ((bgColor & 0x00FFFFFF) != 0) {
+            for (int y = 0; y < 42; y++) {
+              for (int x = 0; x < 42; x++) {
+                strip.setPixelColorXY(x, y, bgColor);
+              }
+            }
+          }
+
+          int hr = hour(localTime);
+          int mn = minute(localTime);
+
+          drawBigDigit(4,  2, hr / 10, fgColor);
+          drawBigDigit(23, 2, hr % 10, fgColor);
+
+          drawBigDigit(4,  23, mn / 10, fgColor);
+          drawBigDigit(23, 23, mn % 10, fgColor);
+
+          if ((millis() / 500) % 2 == 0) {
+            strip.setPixelColorXY(18, 20, fgColor);
+            strip.setPixelColorXY(19, 20, fgColor);
+            strip.setPixelColorXY(22, 20, fgColor);
+            strip.setPixelColorXY(23, 20, fgColor);
+          }
+          break;
+        }
+      }
+    }
+};
+
+static DevSaatOverlayMod devSaatMod;
+
 void userSetup()
 {
   dhtSensor.begin();
+  UsermodManager::add(&devSaatMod);
 }
 
 void userConnected()
@@ -58,7 +106,6 @@ void userConnected()
 
 void userLoop()
 {
-  // 1. DHT22 sensörünü her 15 saniyede bir okur
   if (lastDhtReadTime == 0 || millis() - lastDhtReadTime >= 15000) {
     if (millis() >= 3000) {
       lastDhtReadTime = millis();
@@ -71,7 +118,6 @@ void userLoop()
     }
   }
 
-  // 2. T ve H segmentlerini anında günceller (DEVSAAT adına dokunmaz)
   if (millis() - lastSegCheckTime >= 200) {
     lastSegCheckTime = millis();
     if (!isnan(cachedTemp) && !isnan(cachedHum)) {
@@ -100,42 +146,6 @@ void userLoop()
           }
         }
       }
-    }
-  }
-
-  // 3. DEVSAAT segmenti aktifse doğrudan 42x42 panele dev rakamları çizer
-  for (uint8_t i = 0; i < strip.getSegmentsNum(); i++) {
-    Segment& seg = strip.getSegment(i);
-    if (!seg.isActive() || seg.name == nullptr) continue;
-
-    if (strcmp(seg.name, "DEVSAAT") == 0) {
-      uint32_t fgColor = seg.colors[0];
-      uint32_t bgColor = seg.colors[1];
-
-      for (int y = 0; y < 42; y++) {
-        for (int x = 0; x < 42; x++) {
-          strip.setPixelColorXY(x, y, bgColor);
-        }
-      }
-
-      int hr = hour(localTime);
-      int mn = minute(localTime);
-
-      drawBigDigit(4,  2, hr / 10, fgColor);
-      drawBigDigit(23, 2, hr % 10, fgColor);
-
-      drawBigDigit(4,  23, mn / 10, fgColor);
-      drawBigDigit(23, 23, mn % 10, fgColor);
-
-      if ((millis() / 500) % 2 == 0) {
-        strip.setPixelColorXY(18, 20, fgColor);
-        strip.setPixelColorXY(19, 20, fgColor);
-        strip.setPixelColorXY(22, 20, fgColor);
-        strip.setPixelColorXY(23, 20, fgColor);
-      }
-
-      strip.show();
-      break;
     }
   }
 }
