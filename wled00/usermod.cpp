@@ -59,7 +59,6 @@ void userConnected()
 
 void userLoop()
 {
-  // 1. DHT22 sensörünü her 15 saniyede bir okur
   if (lastDhtReadTime == 0 || millis() - lastDhtReadTime >= 15000) {
     if (millis() >= 3000) {
       lastDhtReadTime = millis();
@@ -72,7 +71,6 @@ void userLoop()
     }
   }
 
-  // 2. T ve H segmentlerini anında günceller
   if (millis() - lastSegCheckTime >= 200) {
     lastSegCheckTime = millis();
     if (!isnan(cachedTemp) && !isnan(cachedHum)) {
@@ -104,24 +102,22 @@ void userLoop()
     }
   }
 
-  // 3. DEVSAAT aktifse segmenti WLED efekt motorundan tamamen kilitler ve dev saati çizer
   for (uint8_t i = 0; i < strip.getSegmentsNum(); i++) {
     Segment& seg = strip.getSegment(i);
-    if (!seg.isActive() || seg.name == nullptr) continue;
+    if (!seg.isActive()) continue;
 
-    if (strcmp(seg.name, "DEVSAAT") == 0) {
-      seg.setOption(SEG_OPTION_FREEZE, true); // Yeni WLED sürümünde efekti kesin donduran komut
+    if (seg.name != nullptr && strcmp(seg.name, "DEVSAAT") == 0) {
+      seg.setOption(3, true); // Efekt motorunu kesin dondurur (Freeze)
 
       if (millis() - lastClockDrawTime >= 250) {
         lastClockDrawTime = millis();
 
-        // Sol taraftaki Fx (1. Renk) yuvarlağından seçtiğiniz rengi alır, arka planı daima SİYAH yapar
         uint32_t fgColor = seg.colors[0];
-        if ((fgColor & 0x00FFFFFF) == 0) fgColor = 0xFF4500; // Siyah seçiliyse otomatik parlak turuncu yapar
+        if ((fgColor & 0x00FFFFFF) == 0) fgColor = 0xFF4500;
 
         for (int y = 0; y < 42; y++) {
           for (int x = 0; x < 42; x++) {
-            strip.setPixelColorXY(x, y, 0x000000); // Arka planı kesin siyah yapar
+            strip.setPixelColorXY(x, y, 0x000000);
           }
         }
 
@@ -144,6 +140,8 @@ void userLoop()
         strip.show();
       }
       break;
+    } else {
+      seg.setOption(3, false); // Başka efekte geçilince kilidi açar
     }
   }
 }
