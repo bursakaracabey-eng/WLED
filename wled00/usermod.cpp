@@ -49,6 +49,10 @@ void drawBigDigit(int x0, int y0, int num, uint32_t color) {
 
 class DevSaatMod : public Usermod {
   public:
+    DevSaatMod() {
+      UsermodManager::add(this);
+    }
+
     void setup() override {}
     void loop() override {}
 
@@ -90,7 +94,7 @@ class DevSaatMod : public Usermod {
     }
 };
 
-REGISTER_USERMOD(DevSaatMod);
+static DevSaatMod devSaatInstance;
 
 void userSetup()
 {
